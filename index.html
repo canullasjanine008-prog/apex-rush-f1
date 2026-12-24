@@ -9,21 +9,21 @@
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body { overflow: hidden; background: #0d1520; font-family: system-ui, sans-serif; color: #fff; }
     canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
-    #hud { position: fixed; top: 12px; left: 12px; background: rgba(10,14,22,0.72); padding: 10px 14px; border-radius: 10px; font-size: 14px; line-height: 1.5; }
-    #lobby { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(10,14,22,0.78); padding: 8px; border-radius: 10px; align-items: center; }
+    #hud { position: fixed; top: 12px; left: 12px; background: rgba(10,14,22,0.72); padding: 10px 14px; border-radius: 10px; font-size: 14px; line-height: 1.5; z-index: 5; }
+    #lobby { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(10,14,22,0.78); padding: 8px; border-radius: 10px; align-items: center; z-index: 5; }
     #lobby button, #lobby input { padding: 7px 10px; border-radius: 6px; border: none; font-size: 13px; }
     #lobby button { background: #e10600; color: #fff; font-weight: 700; cursor: pointer; }
     #lobby input { width: 110px; color: #111; }
-    #minimap { position: fixed; top: 12px; right: 12px; width: 130px; height: 130px; background: rgba(10,14,22,0.72); border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); }
-    #lights { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; background: #141414; padding: 10px 16px; border-radius: 12px; border: 2px solid #333; }
+    #minimap { position: fixed; top: 12px; right: 12px; width: 130px; height: 130px; background: rgba(10,14,22,0.72); border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); z-index: 5; }
+    #lights { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; background: #141414; padding: 10px 16px; border-radius: 12px; border: 2px solid #333; z-index: 5; }
     .bulb { width: 22px; height: 22px; border-radius: 50%; background: #2c0707; }
     .bulb.on { background: #ff1e1e; box-shadow: 0 0 14px #ff1e1e; }
-    #wheelWrap { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: 210px; height: 135px; touch-action: none; cursor: grab; }
+    #wheelWrap { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: 210px; height: 135px; touch-action: none; cursor: grab; z-index: 5; }
     #wheel { width: 100%; height: 100%; background: linear-gradient(145deg, #25282e, #121418); border: 6px solid #3a3f47; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 28px rgba(0,0,0,0.65); }
     #leds { display: flex; gap: 5px; margin-bottom: 8px; }
     .led { width: 10px; height: 6px; border-radius: 3px; background: #222; }
     #oled { background: #07110d; border: 2px solid #2b3a34; padding: 6px 14px; border-radius: 6px; text-align: center; font-family: monospace; color: #39ff9c; font-size: 13px; }
-    #pedals { position: fixed; bottom: 14px; right: 14px; display: flex; gap: 12px; }
+    #pedals { position: fixed; bottom: 14px; right: 14px; display: flex; gap: 12px; z-index: 5; }
     .pedal { width: 92px; height: 150px; border-radius: 14px; border: 3px solid rgba(255,255,255,0.35); font-weight: 800; font-size: 16px; color: #fff; touch-action: none; }
     #brakeBtn { background: rgba(200,25,25,0.85); }
     #gasBtn { background: rgba(20,165,75,0.85); }
@@ -55,226 +55,251 @@
     <button class="pedal" id="gasBtn">GAS</button>
   </div>
 
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
   <script>
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x69a7e8);
-    scene.fog = new THREE.Fog(0x9fc6ef, 180, 900);
-
-    const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.2, 1200);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    document.body.appendChild(renderer.domElement);
-
-    scene.add(new THREE.HemisphereLight(0xdff0ff, 0x3b4d3b, 1.1));
-    const sun = new THREE.DirectionalLight(0xfff5dd, 1.4);
-    sun.position.set(200, 320, 120);
-    scene.add(sun);
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(4000, 4000),
-      new THREE.MeshStandardMaterial({ color: 0x3f6b3c, roughness: 1 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    scene.add(ground);
-
-    const pts = [];
-    const N = 240;
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2;
-      const r = 340 + Math.sin(a * 2) * 85 + Math.cos(a * 3) * 45;
-      pts.push(new THREE.Vector3(Math.cos(a) * r * 1.3, 0.08, Math.sin(a) * r));
-    }
-    const curve = new THREE.CatmullRomCurve3(pts, true);
-
-    const roadHalf = 19;
-    const roadPos = [];
-    const roadIdx = [];
-    for (let i = 0; i <= N; i++) {
-      const t = i / N;
-      const p = curve.getPointAt(t);
-      const tan = curve.getTangentAt(t);
-      const side = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
-      const L = p.clone().addScaledVector(side, -roadHalf);
-      const R = p.clone().addScaledVector(side, roadHalf);
-      roadPos.push(L.x, L.y, L.z, R.x, R.y, R.z);
-      if (i < N) {
-        const b = i * 2;
-        roadIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
-      }
-    }
-    const roadGeo = new THREE.BufferGeometry();
-    roadGeo.setAttribute("position", new THREE.Float32BufferAttribute(roadPos, 3));
-    roadGeo.setIndex(roadIdx);
-    roadGeo.computeVertexNormals();
-    scene.add(new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.85, side: THREE.DoubleSide })));
-
-    function makeF1Car(color) {
-      const g = new THREE.Group();
-      const paint = new THREE.MeshPhysicalMaterial({ color, roughness: 0.2, clearcoat: 1 });
-      const carbon = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.5 });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.65, 4.8), paint);
-      body.position.y = 0.55;
-      g.add(body);
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.7), carbon);
-      wing.position.set(0, 0.35, 2.5);
-      g.add(wing);
-      const rear = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 0.45), carbon);
-      rear.position.set(0, 1.05, -2.2);
-      g.add(rear);
-      return g;
-    }
-
-    const rival = makeF1Car(0x00a8ff);
-    scene.add(rival);
-    const friendCar = makeF1Car(0xffc400);
-    friendCar.visible = false;
-    scene.add(friendCar);
-
-    let progress = 0, lat = 0, speed = 0, tire = 100, lap = 1, steer = 0, targetSteer = 0;
-    let rivalProg = 0.015;
-    let startPhase = 0;
-    const bulbs = [...document.querySelectorAll(".bulb")];
-    const startTimer = setInterval(() => {
-      if (startPhase < 5) {
-        bulbs[startPhase].classList.add("on");
-        startPhase++;
-      } else {
-        bulbs.forEach(b => b.classList.remove("on"));
-        startPhase = 6;
-        clearInterval(startTimer);
-      }
-    }, 650);
-
-    const keys = {};
-    addEventListener("keydown", e => keys[e.code] = true);
-    addEventListener("keyup", e => keys[e.code] = false);
-    let gasHold = false, brakeHold = false;
-    const bindHold = (id, fn) => {
-      const el = document.getElementById(id);
-      el.addEventListener("pointerdown", e => { e.preventDefault(); fn(true); });
-      addEventListener("pointerup", () => fn(false));
-      addEventListener("pointercancel", () => fn(false));
-    };
-    bindHold("gasBtn", v => gasHold = v);
-    bindHold("brakeBtn", v => brakeHold = v);
-
-    const wheelWrap = document.getElementById("wheelWrap");
-    let dragging = false, startX = 0;
-    wheelWrap.addEventListener("pointerdown", e => { dragging = true; startX = e.clientX; });
-    addEventListener("pointermove", e => { if (dragging) targetSteer = Math.max(-1, Math.min(1, (e.clientX - startX) / 90)); });
-    addEventListener("pointerup", () => { dragging = false; targetSteer = 0; });
-
-    let conn = null;
-    const statusEl = document.getElementById("roomStatus");
-    function wireConn(c) {
-      conn = c;
-      friendCar.visible = true;
-      statusEl.textContent = "Connected";
-      c.on("data", d => {
-        if (typeof d.p === "number") {
-          const fp = curve.getPointAt(((d.p % 1) + 1) % 1);
-          const ft = curve.getTangentAt(((d.p % 1) + 1) % 1);
-          const fs = new THREE.Vector3(-ft.z, 0, ft.x).normalize();
-          friendCar.position.copy(fp).addScaledVector(fs, d.l || 0);
-          friendCar.lookAt(friendCar.position.clone().add(ft));
-        }
+    function loadScript(url) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = url;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
       });
     }
-    document.getElementById("hostBtn").onclick = () => {
-      const code = "F1-" + Math.random().toString(36).slice(2, 6).toUpperCase();
-      statusEl.textContent = code;
-      const peer = new Peer(code);
-      peer.on("connection", wireConn);
-    };
-    document.getElementById("joinBtn").onclick = () => {
-      const code = document.getElementById("codeInput").value.trim().toUpperCase();
-      if (!code) return;
-      const peer = new Peer();
-      peer.on("open", () => wireConn(peer.connect(code)));
-    };
 
-    const miniCtx = document.getElementById("minimap").getContext("2d");
-    const leds = [...document.querySelectorAll(".led")];
-    let last = performance.now();
-
-    function tick(now) {
-      requestAnimationFrame(tick);
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-
-      const keySteer = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-      const desired = dragging ? targetSteer : keySteer;
-      steer += (desired - steer) * Math.min(1, dt * 8);
-      document.getElementById("wheel").style.transform = `rotate(${steer * 58}deg)`;
-
-      const go = startPhase >= 6;
-      const gas = go && (gasHold || keys.KeyW || keys.ArrowUp);
-      const brk = go && (brakeHold || keys.KeyS || keys.ArrowDown);
-      if (gas) speed += 46 * dt;
-      else if (brk) speed -= 72 * dt;
-      else speed *= 1 - 1.1 * dt;
-      speed = Math.max(0, Math.min(108, speed));
-
-      const grip = 0.55 + (tire / 100) * 0.45;
-      lat = Math.max(-roadHalf + 2.2, Math.min(roadHalf - 2.2, lat + steer * (16 + speed * 0.14) * grip * dt));
-      tire = Math.max(20, tire - (Math.abs(steer) * speed * 0.008) * dt);
-      if (Math.abs(lat) > roadHalf - 3.2 && speed < 45) tire = Math.min(100, tire + 28 * dt);
-
-      const prev = progress;
-      progress = (((progress + (speed * dt) / 2450) % 1) + 1) % 1;
-      if (prev > 0.85 && progress < 0.15) lap++;
-
-      const p = curve.getPointAt(progress);
-      const t = curve.getTangentAt(progress);
-      const s = new THREE.Vector3(-t.z, 0, t.x).normalize();
-      const eye = p.clone().addScaledVector(s, lat).add(new THREE.Vector3(0, 1.85, 0));
-      camera.position.copy(eye);
-      camera.lookAt(eye.clone().addScaledVector(t, 28).addScaledVector(s, -lat * 0.18));
-
-      rivalProg = (((rivalProg + (74 * dt) / 2450) % 1) + 1) % 1;
-      const rp = curve.getPointAt(rivalProg);
-      const rt = curve.getTangentAt(rivalProg);
-      rival.position.copy(rp);
-      rival.lookAt(rp.clone().add(rt));
-
-      if (conn && conn.open) conn.send({ p: progress, l: lat });
-
-      const kmh = Math.round(speed * 3.15);
-      document.getElementById("lap").textContent = lap;
-      document.getElementById("kmh").textContent = kmh;
-      document.getElementById("tire").textContent = Math.round(tire);
-      document.getElementById("gear").textContent = Math.min(8, Math.max(1, Math.ceil(kmh / 42)));
-      leds.forEach((el, i) => {
-        el.style.background = kmh > (i + 1) * 52 ? (i < 2 ? "#22ff66" : i < 4 ? "#ffbb00" : "#ff2222") : "#222";
-      });
-
-      miniCtx.clearRect(0, 0, 130, 130);
-      miniCtx.strokeStyle = "#aaa";
-      miniCtx.lineWidth = 4;
-      miniCtx.beginPath();
-      pts.forEach((pt, idx) => {
-        const x = 65 + pt.x * 0.11;
-        const y = 65 + pt.z * 0.14;
-        idx ? miniCtx.lineTo(x, y) : miniCtx.moveTo(x, y);
-      });
-      miniCtx.closePath();
-      miniCtx.stroke();
-      miniCtx.fillStyle = "#ff2b2b";
-      miniCtx.beginPath();
-      miniCtx.arc(65 + p.x * 0.11, 65 + p.z * 0.14, 4, 0, Math.PI * 2);
-      miniCtx.fill();
-
-      renderer.render(scene, camera);
+    function loadPkg(pkgPath) {
+      const jsd = ["https:", "", "cdn.jsdelivr.net", "npm", pkgPath].join("/");
+      const upk = ["https:", "", "unpkg.com", pkgPath].join("/");
+      return loadScript(jsd).catch(() => loadScript(upk));
     }
-    requestAnimationFrame(tick);
-    addEventListener("resize", () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
+
+    function startGame() {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x69a7e8);
+      scene.fog = new THREE.Fog(0x9fc6ef, 180, 900);
+
+      const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.2, 1200);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setSize(innerWidth, innerHeight);
-    });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      document.body.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xdff0ff, 0x3b4d3b, 1.1));
+      const sun = new THREE.DirectionalLight(0xfff5dd, 1.4);
+      sun.position.set(200, 320, 120);
+      scene.add(sun);
+
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(4000, 4000),
+        new THREE.MeshStandardMaterial({ color: 0x3f6b3c, roughness: 1 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      scene.add(ground);
+
+      const pts = [];
+      const N = 240;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const r = 340 + Math.sin(a * 2) * 85 + Math.cos(a * 3) * 45;
+        pts.push(new THREE.Vector3(Math.cos(a) * r * 1.3, 0.08, Math.sin(a) * r));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts, true);
+
+      const roadHalf = 19;
+      const roadPos = [];
+      const roadIdx = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const p = curve.getPointAt(t);
+        const tan = curve.getTangentAt(t);
+        const side = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+        const L = p.clone().addScaledVector(side, -roadHalf);
+        const R = p.clone().addScaledVector(side, roadHalf);
+        roadPos.push(L.x, L.y, L.z, R.x, R.y, R.z);
+        if (i < N) {
+          const b = i * 2;
+          roadIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+        }
+      }
+      const roadGeo = new THREE.BufferGeometry();
+      roadGeo.setAttribute("position", new THREE.Float32BufferAttribute(roadPos, 3));
+      roadGeo.setIndex(roadIdx);
+      roadGeo.computeVertexNormals();
+      scene.add(new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.85, side: THREE.DoubleSide })));
+
+      function makeF1Car(color) {
+        const g = new THREE.Group();
+        const paint = new THREE.MeshPhysicalMaterial({ color, roughness: 0.2, clearcoat: 1 });
+        const carbon = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.5 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.65, 4.8), paint);
+        body.position.y = 0.55;
+        g.add(body);
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.7), carbon);
+        wing.position.set(0, 0.35, 2.5);
+        g.add(wing);
+        const rear = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 0.45), carbon);
+        rear.position.set(0, 1.05, -2.2);
+        g.add(rear);
+        return g;
+      }
+
+      const rival = makeF1Car(0x00a8ff);
+      scene.add(rival);
+      const friendCar = makeF1Car(0xffc400);
+      friendCar.visible = false;
+      scene.add(friendCar);
+
+      let progress = 0, lat = 0, speed = 0, tire = 100, lap = 1, steer = 0, targetSteer = 0;
+      let rivalProg = 0.015;
+      let startPhase = 0;
+      const bulbs = [...document.querySelectorAll(".bulb")];
+      const startTimer = setInterval(() => {
+        if (startPhase < 5) {
+          bulbs[startPhase].classList.add("on");
+          startPhase++;
+        } else {
+          bulbs.forEach(b => b.classList.remove("on"));
+          startPhase = 6;
+          clearInterval(startTimer);
+        }
+      }, 650);
+
+      const keys = {};
+      addEventListener("keydown", e => keys[e.code] = true);
+      addEventListener("keyup", e => keys[e.code] = false);
+      let gasHold = false, brakeHold = false;
+      const bindHold = (id, fn) => {
+        const el = document.getElementById(id);
+        el.addEventListener("pointerdown", e => { e.preventDefault(); fn(true); });
+        addEventListener("pointerup", () => fn(false));
+        addEventListener("pointercancel", () => fn(false));
+      };
+      bindHold("gasBtn", v => gasHold = v);
+      bindHold("brakeBtn", v => brakeHold = v);
+
+      const wheelWrap = document.getElementById("wheelWrap");
+      let dragging = false, startX = 0;
+      wheelWrap.addEventListener("pointerdown", e => { dragging = true; startX = e.clientX; });
+      addEventListener("pointermove", e => { if (dragging) targetSteer = Math.max(-1, Math.min(1, (e.clientX - startX) / 90)); });
+      addEventListener("pointerup", () => { dragging = false; targetSteer = 0; });
+
+      let conn = null;
+      const statusEl = document.getElementById("roomStatus");
+      function wireConn(c) {
+        conn = c;
+        friendCar.visible = true;
+        statusEl.textContent = "Connected";
+        c.on("data", d => {
+          if (typeof d.p === "number") {
+            const fp = curve.getPointAt(((d.p % 1) + 1) % 1);
+            const ft = curve.getTangentAt(((d.p % 1) + 1) % 1);
+            const fs = new THREE.Vector3(-ft.z, 0, ft.x).normalize();
+            friendCar.position.copy(fp).addScaledVector(fs, d.l || 0);
+            friendCar.lookAt(friendCar.position.clone().add(ft));
+          }
+        });
+      }
+      document.getElementById("hostBtn").onclick = () => {
+        if (typeof Peer === "undefined") { statusEl.textContent = "No Peer"; return; }
+        const code = "F1-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+        statusEl.textContent = code;
+        const peer = new Peer(code);
+        peer.on("connection", wireConn);
+      };
+      document.getElementById("joinBtn").onclick = () => {
+        if (typeof Peer === "undefined") { statusEl.textContent = "No Peer"; return; }
+        const code = document.getElementById("codeInput").value.trim().toUpperCase();
+        if (!code) return;
+        const peer = new Peer();
+        peer.on("open", () => wireConn(peer.connect(code)));
+      };
+
+      const miniCtx = document.getElementById("minimap").getContext("2d");
+      const leds = [...document.querySelectorAll(".led")];
+      let last = performance.now();
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+
+        const keySteer = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+        const desired = dragging ? targetSteer : keySteer;
+        steer += (desired - steer) * Math.min(1, dt * 8);
+        document.getElementById("wheel").style.transform = `rotate(${steer * 58}deg)`;
+
+        const go = startPhase >= 6;
+        const gas = go && (gasHold || keys.KeyW || keys.ArrowUp);
+        const brk = go && (brakeHold || keys.KeyS || keys.ArrowDown);
+        if (gas) speed += 46 * dt;
+        else if (brk) speed -= 72 * dt;
+        else speed *= 1 - 1.1 * dt;
+        speed = Math.max(0, Math.min(108, speed));
+
+        const grip = 0.55 + (tire / 100) * 0.45;
+        lat = Math.max(-roadHalf + 2.2, Math.min(roadHalf - 2.2, lat + steer * (16 + speed * 0.14) * grip * dt));
+        tire = Math.max(20, tire - (Math.abs(steer) * speed * 0.008) * dt);
+        if (Math.abs(lat) > roadHalf - 3.2 && speed < 45) tire = Math.min(100, tire + 28 * dt);
+
+        const prev = progress;
+        progress = (((progress + (speed * dt) / 2450) % 1) + 1) % 1;
+        if (prev > 0.85 && progress < 0.15) lap++;
+
+        const p = curve.getPointAt(progress);
+        const t = curve.getTangentAt(progress);
+        const s = new THREE.Vector3(-t.z, 0, t.x).normalize();
+        const eye = p.clone().addScaledVector(s, lat).add(new THREE.Vector3(0, 1.85, 0));
+        camera.position.copy(eye);
+        camera.lookAt(eye.clone().addScaledVector(t, 28).addScaledVector(s, -lat * 0.18));
+
+        rivalProg = (((rivalProg + (74 * dt) / 2450) % 1) + 1) % 1;
+        const rp = curve.getPointAt(rivalProg);
+        const rt = curve.getTangentAt(rivalProg);
+        rival.position.copy(rp);
+        rival.lookAt(rp.clone().add(rt));
+
+        if (conn && conn.open) conn.send({ p: progress, l: lat });
+
+        const kmh = Math.round(speed * 3.15);
+        document.getElementById("lap").textContent = lap;
+        document.getElementById("kmh").textContent = kmh;
+        document.getElementById("tire").textContent = Math.round(tire);
+        document.getElementById("gear").textContent = Math.min(8, Math.max(1, Math.ceil(kmh / 42)));
+        leds.forEach((el, i) => {
+          el.style.background = kmh > (i + 1) * 52 ? (i < 2 ? "#22ff66" : i < 4 ? "#ffbb00" : "#ff2222") : "#222";
+        });
+
+        miniCtx.clearRect(0, 0, 130, 130);
+        miniCtx.strokeStyle = "#aaa";
+        miniCtx.lineWidth = 4;
+        miniCtx.beginPath();
+        pts.forEach((pt, idx) => {
+          const x = 65 + pt.x * 0.11;
+          const y = 65 + pt.z * 0.14;
+          idx ? miniCtx.lineTo(x, y) : miniCtx.moveTo(x, y);
+        });
+        miniCtx.closePath();
+        miniCtx.stroke();
+        miniCtx.fillStyle = "#ff2b2b";
+        miniCtx.beginPath();
+        miniCtx.arc(65 + p.x * 0.11, 65 + p.z * 0.14, 4, 0, Math.PI * 2);
+        miniCtx.fill();
+
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(tick);
+      addEventListener("resize", () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+    }
+
+    loadPkg("three@0.128.0/build/three.min.js")
+      .then(() => loadPkg("peerjs@1.5.5/dist/peerjs.min.js").catch(() => {}))
+      .then(startGame)
+      .catch(() => {
+        document.getElementById("roomStatus").textContent = "Load failed";
+      });
   </script>
 </body>
 </html>
